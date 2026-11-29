@@ -1307,7 +1307,10 @@ scaled to ≤ 640 px (a shot can be 14 min; 1280 px gave hardly more matches at 
 **Measured against manual clicks** (`35b_check_long_tracking.py`): GAPS test pieces have up to 3 eval clicks at
 different times; when two fall in the same shot, track from one to the other and compare with the manual click
 (error = mean corner distance in % of the neck length; includes the click noise of two manual clicks).
-Interim (first 20 directed pairs, 6 pieces, span median 50 s, max 145 s; final numbers when the run ends):
+Result: 20 directed pairs from 6 pieces, span median 50 s, max 145 s. The run was then killed by the
+out-of-memory killer on the 7th piece (the script keeps all frames between a piece's first and last click in
+RAM, 26 GB there), so `pairs.csv`/`summary.txt` were not written; the numbers below are from the per-pair lines
+in `outputs/logs/cp17_long_tracking.log` and are taken as final (the trend is clear, no rerun):
 
 | tracker | target frame measured | median | p90 | max | pairs > 10 % |
 |---|---|---|---|---|---|

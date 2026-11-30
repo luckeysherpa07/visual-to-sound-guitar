@@ -1390,4 +1390,24 @@ Round 2 (`35a --round2`): 254 uncovered stretches ≥ 10 s (2.26 h, median 20 s,
 server received no save (no progress lines, jsonl unchanged); most likely a stale browser tab from round 1 after the
 server restart. Tool restarted and checked (serves frame 1/254); clicks to be redone, first saves checked early.
 
-**Next:** round-2 clicks → `35b --redo --pieces <the 99>` → 17d runs A → D → B → C.
+**Round 2 redone (Nov 30):** 254 saved (187 clicked, 67 skipped); checks: no duplicates or missing frames, all
+corner sets valid, nut clicks inside the frame, none pasted from the shot's round-1 click or the previous frame,
+16 random frames drawn with their grid: all on the neck.
+
+`35b --redo --pieces <the 99>` (~35 min). Bug found on the way: with `--pieces` the final collection step rebuilt
+`records.csv`, `summary.txt` and the per-split master HDF5 from the listed pieces only, which would have dropped
+the other 168 pieces from training. Fixed (collect over all finished pieces); index rebuilt by a plain `35b` run
+(nothing to process), both master files checked: 1,050 train / 115 valid records each.
+
+| split | pieces | records | hours | note onsets | lost (bridged) frames |
+|---|---|---|---|---|---|
+| train | 211 | 1,050 | 6.35 | 113,005 | 16,464 |
+| valid | 24 | 115 | 0.71 | 9,942 | 1,408 |
+
+Round 2 added 0.86 h of the 2.26 h targeted (67 frames skipped, some stretches still not trackable from the new
+click). 32 pieces without records (27 all shots skipped, 3 sync failed, `135_jD1wc` / `392_Pk1wc` tracking failed;
+`122_YD1wc` recovered). The coverage stats in the meta files now count round-2 frames as extra shots overlapping
+their parent shot, so "uncovered" (3.05 h) is likely inflated; not checked. No round 3: well under 1 h to gain,
+7.06 h is already ~4× PianoVAM.
+
+**Next:** 17d runs A → D → B → C.

@@ -129,7 +129,8 @@ def main() -> None:
     with open(args.split_csv) as f:
         split_of = {r["piece"]: r["split"] for r in csv.DictReader(f) if r["split"] in V2N_SPLIT}
     clicked = {a.split("__")[0] for a in anns}
-    pieces = [pc for pc in (args.pieces or sorted(shots)) if pc in clicked and pc in split_of]
+    all_pieces = [pc for pc in sorted(shots) if pc in clicked and pc in split_of]
+    pieces = [pc for pc in (args.pieces or all_pieces) if pc in clicked and pc in split_of]
     todo = [pc for pc in pieces if args.redo or not (out / "meta" / f"{pc}.json").exists()]
     print(f"{len(pieces)} pieces with clicks, {len(todo)} to process", flush=True)
 
@@ -141,8 +142,9 @@ def main() -> None:
             print(f"[{i + 1}/{len(todo)}] {meta['piece']}: {meta['status']}, {nrec} records, {sec / 60:.1f} min"
                   + (f", lag {meta['sync']['lag'] * 1000:.0f} ms" if "sync" in meta else ""), flush=True)
 
-    # ---- collect all finished pieces (also from earlier runs)
-    metas = [json.loads((out / "meta" / f"{pc}.json").read_text()) for pc in pieces
+    # ---- collect all finished pieces (also from earlier runs; not only --pieces, else the master files and
+    # records.csv would shrink to the listed pieces)
+    metas = [json.loads((out / "meta" / f"{pc}.json").read_text()) for pc in all_pieces
              if (out / "meta" / f"{pc}.json").exists()]
     rec_rows, piece_rows = [], []
     for m in metas:

@@ -1360,4 +1360,34 @@ released PianoVAM weights are loaded.
 - **Env:** `v2n` needed `accelerate` and `transformers<5` (V2N's `train.py` passes `warmup_ratio`, removed in 5.x);
   `h5py` added to `guitar2midi`.
 
-**Next:** Luckey's clicks → `35b` on all clicked pieces (~1–2 h) → `35a --round2` + clicks → 17d runs A → D → B → C.
+### 17b — run on all clicked pieces (Nov 29)
+
+Clicks: 652 shots, 498 clicked, 154 skipped (no usable fretboard view) → `gaps_train.jsonl`, 240 pieces with at
+least one clicked shot.
+
+`35b` (3 workers): the first run was killed by the out-of-memory killer after 50 pieces (one worker at 23 GB).
+Cause: `064_sV1wc` films the neck steeply foreshortened; on one accepted frame the bridge extension of
+`guitar_quad` (x up to 1.46 in template units) crossed the vanishing line, so the quad corners landed ~29,000 px
+outside the frame and `neck_mask` built a 43k × 43k px dilation kernel. Fix in `neck_mask`: if the dilation radius
+is ≥ the image diagonal, return the whole frame (that is what the dilation gives anyway); identical masks on 200
+random normal quads, so the 50 finished pieces stay valid. 064_sV1wc then peaks at 0.9 GB (was > 15 GB +
+`bad_alloc`). Rerun resumed the other 217 pieces.
+
+| split | pieces | records | hours | note onsets | lost (bridged) frames |
+|---|---|---|---|---|---|
+| train | 210 | 849 | 5.58 | 98,792 | 14,047 |
+| valid | 24 | 84 | 0.62 | 8,793 | 1,108 |
+
+- 495 clicked shots = 8.97 h, of which 6.20 h became records (69 %); tracked share per shot median 0.93, < 0.5 in
+  109 shots, < 0.1 in 13.
+- 33 pieces without records: 27 all shots skipped; 3 sync failed (`055_cV1wc` −1.7 s, `228_Q41wc` −3.8 s,
+  `289_fY1wc` −5.5 s: the wide search finds no consistent lag; 055 and 289 are known short videos), left out;
+  3 tracking failed on every shot (`122_YD1wc`, `135_jD1wc`, `392_Pk1wc`; all get round-2 frames).
+- Drift sheet (8 longest records): quad on the neck throughout.
+
+Round 2 (`35a --round2`): 254 uncovered stretches ≥ 10 s (2.26 h, median 20 s, max 598 s) in 99 pieces → 254 frames
+`<piece>__s<k>g<j>`. Would bring the data to ~8.5 h. **The first round-2 click session (Nov 29/30) was lost:** the
+server received no save (no progress lines, jsonl unchanged); most likely a stale browser tab from round 1 after the
+server restart. Tool restarted and checked (serves frame 1/254); clicks to be redone, first saves checked early.
+
+**Next:** round-2 clicks → `35b --redo --pieces <the 99>` → 17d runs A → D → B → C.

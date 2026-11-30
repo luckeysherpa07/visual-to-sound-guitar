@@ -35,8 +35,13 @@ def neck_mask(shape: tuple[int, int], corners: np.ndarray, dilate_widths: float 
     width = 0.5 * (np.linalg.norm(c[0] - c[1]) + np.linalg.norm(c[2] - c[3]))
     mask = np.zeros(shape[:2], np.uint8)
     cv2.fillConvexPoly(mask, _quad(corners).astype(np.int32), 255)
-    k = max(int(dilate_widths * width), 1) * 2 + 1
-    return cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    r = max(int(dilate_widths * width), 1)
+    if not np.isfinite(width) or r >= np.hypot(*shape[:2]):
+        # Dilation radius >= image diagonal: any masked pixel spreads to the whole frame, so skip the kernel.
+        # Happens when a steeply foreshortened neck makes the bridge extension (guitar_quad) cross the vanishing
+        # line (corners ~1e4 px away): a 43k px kernel took > 20 GB (CP17 35b OOM on 064_sV1wc).
+        return np.full_like(mask, 255) if mask.any() else mask
+    return cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
 
 
 def step_homography(prev: np.ndarray, nxt: np.ndarray, mask: np.ndarray,

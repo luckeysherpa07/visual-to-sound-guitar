@@ -1568,3 +1568,25 @@ Note F1@50 in %, no prompt for the V2A models. Other numbers for D @0.1 (GAPS / 
 
 **Next (proposed):** 17e for run A (fretting-hand strips) at 0.1; regularise D against memorisation (stronger
 augmentation, freeze early layers, select the checkpoint at threshold 0.1); then B, C.
+
+#### 17e: run A on the three test sets (Dec 1)
+
+Same pipeline on the fretting-hand `strips/` (`outputs/logs/cp17_17e_A.sh`, log `cp17_17e_A.log`), systems
+`v2n_ft_A` (0.1) and `v2n_ft_A_t05`. Runs `2026-12-01_cp17_v2n_A_{gaps,guifir,magcil}` (also score D for paired tests).
+
+| set | **A @0.1** | A other video | A @0.5 | **D @0.1** | D vs A note F1 (p) | D vs A timing F1 (p) |
+|---|---|---|---|---|---|---|
+| GAPS | **7.0** | 1.6 | 1.4 | **9.1** | 0.010 | 4e-5 |
+| GuiFiR-Vid | **5.9** | 0.4 | 0.4 | **5.7** | 0.97 | 8e-4 |
+| magcil | **9.1** | 2.5 | 0.3 | **12.7** | 0.042 | 0.31 |
+
+Note F1@50 in %. Other A numbers (GAPS / GuiFiR / magcil): frame F1 21.5 / 14.5 / 15.4 (D 21.6 / 14.8 / 20.2), timing
+F1 26.8 / 21.0 / 38.2 (D 33.2 / 33.0 / 41.1), onset correlation 0.03 / 0.03 / 0.02 (D 0.14 / 0.18 / 0.02).
+
+- A also clearly above all zero-shot baselines and uses the video (own vs other video p ≤ 0.005 on every set).
+- GAPS seen / unseen performers: A 8.1 / **6.4 %** (D 11.2 / 7.9 %; A own vs other video unseen p 7e-5).
+- **Full-string strips (D) help, mostly through timing:** D's timing F1 is higher on GAPS and GuiFiR (D better on
+  72–75 % of clips) and its onset probabilities follow the real onsets (correlation 0.14–0.18 vs 0.03); note F1 D > A
+  on GAPS and magcil, equal on GuiFiR. Frame F1 (pitch) is the same → pitch comes from the fretting hand, onsets
+  from the picking hand, as expected.
+- GuiFiR tab recall A 7.9 % (D 11.8 %, MMAudio 6.1 %, chance 3.0 %).

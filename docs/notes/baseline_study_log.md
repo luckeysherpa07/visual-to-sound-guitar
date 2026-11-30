@@ -1518,3 +1518,53 @@ probably been underestimated the same way. `V2NTranscriber` got an `onset_thresh
 
 **Next (proposed):** the same analysis on run A; then 17e: A and D on the GAPS test clips (masked, as in the
 baseline table) and GuiFiR / magcil at onset threshold 0.1. A regularised D / runs B, C only after that.
+
+#### Val analysis of run A (`35d`, Nov 30)
+
+Run `2026-11-30_cp17_v2n_A/val_analysis/`. Same picture as D: reads the video, under-confident; 0.1 is also A's
+best onset threshold.
+
+| | A (fretting-hand strips) | D (full-string strips) |
+|---|---|---|
+| note F1@50, onset threshold 0.5 | 1.4 % | 2.6 % |
+| **note F1@50, onset threshold 0.1** | **9.6 %** | **11.1 %** |
+| timing F1 at 0.1 | 32.2 % | 36.0 % |
+| onset-prob vs label onsets, peak correlation (control ≈ 0) | 0.144 at lag −1 (0.130 at 0) | 0.201 at lag 0 |
+| timing-matched onsets with the exact pitch (at 0.5) | 70.3 % | 61.4 % |
+| frame: top-1 pitch actually sounding (prior 18.5 %) | 42.6 % | 40.2 % |
+
+Pitch comes from the fretting hand (A as good or slightly better); onset timing is better with the picking hand in
+the strip (D), and A's onsets come about one frame early. Onset threshold **0.1 fixed for 17e** (both runs).
+
+#### 17e: run D on the three test sets (Nov 30)
+
+`30g_run_v2n.py` got `--onset-threshold`; pipeline `outputs/logs/cp17_17e_D.sh` (log `cp17_17e_D.log`): D on the
+`strips_full/` test strips, systems `v2n_ft_D` (threshold 0.1) and `v2n_ft_D_t05` (0.5, comparison), `30e` masked
+with the `strips/` valid masks + other-video control, `31a` tab recall. Runs `2026-11-30_cp17_v2n_D_{gaps,guifir,magcil}`.
+
+| set (labels) | clips | **V2N-D @0.1** | V2N-D @0.5 | V2N-D other video | MMAudio | ThinkSound | MMAudio LoRA A | chance (real audio, other video) |
+|---|---|---|---|---|---|---|---|---|
+| GAPS (real MIDI) | 74 | **9.1** | 1.6 | 1.5 | 3.1 | 3.0 | 3.2 | 2.1 |
+| GuiFiR-Vid (pseudo-GT) | 32 | **5.7** | 2.4 | 1.2 | 2.7 | 3.0 | 3.2 | 1.6 |
+| magcil (pseudo-GT) | 23 | **12.7** | 1.8 | 2.0 | 5.9 | 5.9 | 6.1 | 4.3 |
+
+Note F1@50 in %, no prompt for the V2A models. Other numbers for D @0.1 (GAPS / GuiFiR / magcil): onset F1@100
+16.3 / 10.3 / 20.8, frame F1 21.6 / 14.8 / 20.2 (MMAudio 10.3 / 10.8 / 7.0), timing F1 33.2 / 33.0 / 41.1
+(MMAudio 35.5 / 27.5 / 46.8), notes per clip 36 / 32 / 38 (reference 32 / 32 / 51).
+
+- **First system clearly above chance and above all zero-shot baselines on every set**, and it uses the video:
+  note F1 own vs other video GAPS 9.1 vs 1.5 (better on 72 % of clips, p 3e-9), GuiFiR 5.7 vs 1.2 (p 1e-4),
+  magcil 12.7 vs 2.0 (p 1e-4). Chroma and onset correlation also above the control (p ≤ 0.02); timing F1 above the
+  control on GAPS (p 5e-6) and GuiFiR (p 0.016), not on magcil (p 0.22).
+- **GAPS seen / unseen performers** (performers of the V2N train records): seen 26 clips / 7 performers 11.2 %,
+  unseen 48 / 19 performers **7.9 %** (other video 1.6 / 1.5; unseen own vs other p 1e-5) → generalises to new
+  performers, some benefit from seen ones.
+- **Cross-dataset** (trained on GAPS classical only): works on steel-string GuiFiR and electric magcil, best on
+  magcil (close, static, well-lit view).
+- GuiFiR tab recall (onset ±100 ms, `high_first+capo`): **11.8 %** (0.5: 1.7 %) vs MMAudio 6.1 %, LoRA A 6.6 %,
+  reference 69.9 %, chance 3.0 %.
+- Threshold 0.5 gives near silence again on test (median 1 / 0 / 0 notes per clip): the threshold choice is essential.
+- Still far from the real-audio ceiling (93.6 % on GAPS). Rolls (3 per set, threshold 0.1): `<clips-dir>/plots/v2n/*__v2n_ft_D.png`.
+
+**Next (proposed):** 17e for run A (fretting-hand strips) at 0.1; regularise D against memorisation (stronger
+augmentation, freeze early layers, select the checkpoint at threshold 0.1); then B, C.

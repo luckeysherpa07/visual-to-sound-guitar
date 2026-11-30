@@ -31,6 +31,33 @@ V2N_REPO = Path(os.environ.get("V2N_REPO", Path.home() / "external" / "V2N"))
 PIANO_CKPT = Path.home() / ".cache" / "v2n" / "v2n_pianovam.safetensors"
 DATA = ROOT / "data" / "processed" / "v2n_guitar"
 
+
+def _albumentations_compat() -> None:
+    """V2N's data/augment.py targets AlbumentationsX and calls ``A.Compose(..., telemetry=False)``; plain
+    albumentations stops at 2.0.8 on PyPI and has no telemetry (nothing to switch off), so the keyword is dropped.
+    The ops and the ``images=`` video call exist in 2.0.8; checked: every augmentation is drawn once per clip and
+    applied identically to all 25 frames (20/20 trials). Module level, so dataloader workers get it too."""
+    import functools
+
+    import albumentations as A
+
+    init = A.Compose.__init__
+    if getattr(init, "_drops_telemetry", False):
+        return
+
+    @functools.wraps(init)
+    def compose_init(self, *a, telemetry=None, **k):
+        init(self, *a, **k)
+
+    compose_init._drops_telemetry = True
+    A.Compose.__init__ = compose_init
+
+
+try:
+    _albumentations_compat()
+except ImportError:  # only the v2n env has albumentations
+    pass
+
 PRESETS = {
     "A": {"version": "fret", "init": "piano", "backbone": "s2s"},
     "D": {"version": "full", "init": "piano", "backbone": "s2s"},

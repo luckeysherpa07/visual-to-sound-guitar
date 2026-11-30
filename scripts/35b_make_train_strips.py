@@ -151,6 +151,9 @@ def main() -> None:
         recs = m.get("records", [])
         for r in recs:
             r["split"] = V2N_SPLIT[split_of[m["piece"]]]
+        # records without any sounding note (e.g. a silent intro) are left out of the index: their TSV has only
+        # the header, which V2N's np.loadtxt-based labeler cannot read (2 records, 20 s, Nov 30)
+        recs = [r for r in recs if r["n_notes"] > 0]
         rec_rows += recs
         shots_ok = [s for s in m["shots"] if s.get("status") == "ok"]
         piece_rows.append({"piece": m["piece"], "split": V2N_SPLIT[split_of[m["piece"]]], "status": m["status"],

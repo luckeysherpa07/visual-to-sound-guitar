@@ -1410,4 +1410,40 @@ click). 32 pieces without records (27 all shots skipped, 3 sync failed, `135_jD1
 their parent shot, so "uncovered" (3.05 h) is likely inflated; not checked. No round 3: well under 1 h to gain,
 7.06 h is already ~4× PianoVAM.
 
-**Next:** 17d runs A → D → B → C.
+### 17d — run A: piano init, fretboard strips (Nov 30)
+
+Two fixes before the first step:
+- 2 records have no sounding note (`290_MY1wc_s0_r0` = 17.6 s silent intro, `157_XM1wc_s0g0_r0` 2.6 s): their TSV
+  is only the header and V2N's labeler (`np.loadtxt`) crashes. 35b now leaves records with `n_notes == 0` out of
+  the index (strips stay in the piece files) → train 1,048 records / 6.34 h.
+- V2N's `data/augment.py` is written for AlbumentationsX and calls `A.Compose(..., telemetry=False)`; plain
+  albumentations stops at 2.0.8 on PyPI and has no telemetry. `35c` patches `Compose.__init__` to drop the keyword
+  (module level, so dataloader workers get it; V2N repo unmodified). Checked on a clip of 25 identical frames with
+  brightness / rotation / erasing at p = 1: all 25 output frames identical in 20/20 trials, all changed; noise and
+  float-input paths run. (The 17c overfit check ran without augmentation, so this path was new.) Not switched to
+  AlbumentationsX: AGPL.
+
+Run: 20k optimiser steps (batch 8 × accumulation 2), 2.9 steps/s, 2.4 h, eval every 500 steps (13 s each), 0.59 epochs.
+3 of 125,173 label notes are MIDI 109 (outside 88 keys), skipped by V2N's labeler.
+
+| step | val note F1@50 | P | R | val frame F1 | val loss |
+|---|---|---|---|---|---|
+| 500–7,000 | 0.0 | 0.0 | 0.0 | 0.0 | 0.108–0.112 |
+| 10,000 | 0.1 % | 1.7 % | 0.1 % | 0.4 % | 0.109 |
+| 15,000 | 0.7 % | 6.7 % | 0.4 % | 2.5 % | 0.116 |
+| **18,000 (best)** | **1.3 %** | 9.8 % | 0.7 % | 2.6 % | 0.116 |
+| 20,000 | 0.9 % | 7.4 % | 0.5 % | 2.4 % | 0.116 |
+
+Prior check: a model that ignores the video and predicts each pitch's training frequency has BCE frame 0.0884,
+onset ≈ 0.0238 (2.18 notes sound per frame). Up to step ~1.8k the training loss was exactly that (0.0878 / 0.0229),
+i.e. the model only learned the pitch prior. Later the **training** frame loss fell to 0.039, while the **validation**
+frame loss stayed at 0.094 (≥ the prior) and the val loss rose from ~11k: the model memorises the training pieces
+(performer, guitar, camera, lighting) and learns nothing that transfers to unseen performers. A crude sync check
+(strip pixel change vs label onsets, 40 records) showed no peak at any lag: inconclusive, the fretting hand moves
+all the time; the per-piece audio sync (corr ~0.99) is the real check.
+
+Run `outputs/runs/2026-11-30_cp17_v2n_A/` (best.safetensors = step 18k). Not yet evaluated on the test sets (17e).
+
+**Next (proposed):** look at the val predictions (constant pitches? onsets at the right times with wrong pitch?)
+to decide between run D (full strip, picking hand), more regularisation (lower lr, frozen feature extractor), or
+B / C.

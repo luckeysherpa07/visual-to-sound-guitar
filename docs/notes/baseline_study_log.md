@@ -1447,3 +1447,30 @@ Run `outputs/runs/2026-11-30_cp17_v2n_A/` (best.safetensors = step 18k). Not yet
 **Next (proposed):** look at the val predictions (constant pitches? onsets at the right times with wrong pitch?)
 to decide between run D (full strip, picking hand), more regularisation (lower lr, frozen feature extractor), or
 B / C.
+
+### 17d — run D: piano init, full-string strips (Nov 30)
+
+Same settings as A, strips nut → bridge (`v2n_guitar/full`, picking hand visible). 2.0 h.
+
+| step | D val note F1 | D P | D R | D val frame F1 | D val loss | A val note F1 | A val loss |
+|---|---|---|---|---|---|---|---|
+| 500–6,000 | 0.0 | 0.0 | 0.0 | ≤ 0.1 % | 0.110–0.112 | 0.0 | 0.110–0.111 |
+| 8,000 | 0.2 % | 3.0 % | 0.1 % | 0.2 % | 0.109 | 0.1 % | 0.110 |
+| 10,000 | 0.4 % | 5.1 % | 0.2 % | 0.8 % | 0.109 | 0.1 % | 0.109 |
+| 13,000 | 1.5 % | 12.5 % | 0.8 % | 3.1 % | 0.117 | 0.6 % | 0.112 |
+| 16,000 | 1.9 % | 13.9 % | 1.0 % | 4.3 % | 0.123 | 0.8 % | 0.115 |
+| **19,000 (best)** | **2.4 %** | 14.0 % | 1.4 % | 4.8 % | 0.123 | 1.2 % | 0.116 |
+| 20,000 | 2.3 % | 14.6 % | 1.3 % | 4.7 % | 0.124 | 0.9 % | 0.116 |
+
+- The picking hand helps a little: D is ahead of A at almost every eval from 8k on, about twice A's precision
+  and recall at the best checkpoint.
+- Same memorisation as A, slightly stronger: final train frame loss 0.039 (A 0.039), val frame loss 0.102
+  (A 0.094; video-blind per-pitch prior 0.088), val onset loss 0.011; val loss rises from ~11k.
+- 2.4 % is at the level of the zero-shot baselines on GAPS test (MMAudio 3.1 %, chance 2.1 %), although on a
+  different set (val, 24 pieces) and not yet with the masked test evaluation (17e).
+
+Conclusion so far: the view (fret vs full strip) is not the main bottleneck; generalisation to unseen performers /
+guitars / cameras from ~6 h of data is. B (ConvNeXt ImageNet) and C (scratch) are likely to fail the same way.
+
+**Next (proposed):** D's val predictions (onsets at the right times with wrong pitch, or a few constant pitches?
+timing-only F1), then a regularised D (lr 1e-4, frozen piano feature extractor, early stop by val loss).

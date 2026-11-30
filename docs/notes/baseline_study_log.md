@@ -1474,3 +1474,47 @@ guitars / cameras from ~6 h of data is. B (ConvNeXt ImageNet) and C (scratch) ar
 
 **Next (proposed):** D's val predictions (onsets at the right times with wrong pitch, or a few constant pitches?
 timing-only F1), then a regularised D (lr 1e-4, frozen piano feature extractor, early stop by val loss).
+
+### 17d — what does run D get right? Val predictions (`35d`, Nov 30)
+
+`scripts/35d_analyse_v2n_val.py --run outputs/runs/2026-11-30_cp17_v2n_D` (env v2n): best.safetensors (step 19k)
+on all 115 val records (0.71 h, 9,942 label notes), pooled over records; control = another val record's
+prediction scored against this record's labels. Outputs in `<run>/val_analysis/` (summary.txt,
+threshold_sweep.csv, per_record.json, pitch_hist.png, rolls/).
+
+At V2N's decoding threshold (onset 0.5) the model predicts only **504 notes** for 9,942 label notes, but what it
+predicts is mostly real:
+
+| | run D | control / prior |
+|---|---|---|
+| note precision (pitch, 50 ms) | 26.6 % | 2.1 % (other record) |
+| timing precision (pitch ignored) | 41.6 % | 23.0 % (other record) |
+| onset prob vs label onsets, correlation | 0.20 at lag 0 (0.197 at −1) | ≈ −0.01 (other record) |
+| timing-matched onsets with the exact pitch | 61.4 % (octave 3.3 %, ±1–2 st 6.5 %, other 28.8 %) | — |
+| frame: rank of the sounding label pitch (of 88) | median 5 | median 10 (training pitch frequency) |
+| frame: top-1 pitch actually sounding | 40.2 % | 18.5 % |
+
+So the model does read timing **and** pitch from the video; it is under-confident (trained on onset labels that are
+mostly 0, its onset probabilities rarely reach 0.5). Decoding the same probabilities with lower onset thresholds
+(frame threshold 0.5; changing it made no difference):
+
+| onset threshold | predicted notes | note P | note R | **note F1@50** | timing F1 |
+|---|---|---|---|---|---|
+| 0.5 (V2N default) | 504 | 26.6 % | 1.3 % | 2.6 % | 5.1 % |
+| 0.3 | 2,404 | 16.8 % | 4.1 % | 6.6 % | 17.7 % |
+| 0.2 | 5,024 | 14.0 % | 7.1 % | 9.4 % | 27.7 % |
+| 0.15 | 7,468 | 12.3 % | 9.2 % | 10.5 % | 32.4 % |
+| **0.1** | 11,674 | 10.3 % | 12.1 % | **11.1 %** | 36.0 % |
+| 0.07 | 15,862 | 8.4 % | 13.4 % | 10.3 % | 36.1 % |
+| 0.05 | 20,173 | 7.2 % | 14.6 % | 9.6 % | 36.9 % |
+
+(The 2.6 % at 0.5 differs from the trainer's 2.4 % at step 19k: own pooling and label handling, notes that started
+before a record dropped.) The roll images show onset-probability peaks on many label onsets and frame probability
+in the right pitch bands, often also on a neighbouring pitch.
+
+Caveats: the threshold (0.1) is chosen **on val** and must be fixed before the test evaluation (17e), so 11.1 % is
+a val number; the best checkpoint was selected at threshold 0.5 (another step may be better at 0.1); run A has
+probably been underestimated the same way. `V2NTranscriber` got an `onset_threshold=` argument for this.
+
+**Next (proposed):** the same analysis on run A; then 17e: A and D on the GAPS test clips (masked, as in the
+baseline table) and GuiFiR / magcil at onset threshold 0.1. A regularised D / runs B, C only after that.

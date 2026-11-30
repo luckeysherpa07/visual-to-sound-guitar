@@ -88,7 +88,7 @@ class V2NTranscriber:
     ``best.safetensors`` as ``checkpoint``; outputs then have no offset / velocity (decoder falls back)."""
 
     def __init__(self, checkpoint: Path = V2N_CKPT, device: str | None = None, batch_size: int = 2,
-                 model_config: Path | None = None):
+                 model_config: Path | None = None, onset_threshold: float | None = None):
         import torch
         from omegaconf import OmegaConf
 
@@ -107,7 +107,9 @@ class V2NTranscriber:
         self.model.load_state_dict(v2n_predict.load_transcriber_state_dict(str(checkpoint)))
         self.model.to(self.device).eval()
         dec = eval_cfg.decoding
-        self.decoder = NoteDecoder(onset_threshold=dec.onset_threshold, frame_threshold=dec.frame_threshold,
+        # onset_threshold: None = V2N's 0.5; CP17 runs are under-confident, threshold chosen on val (35d --sweep)
+        ot = dec.onset_threshold if onset_threshold is None else onset_threshold
+        self.decoder = NoteDecoder(onset_threshold=ot, frame_threshold=dec.frame_threshold,
                                    fps=FPS, prefer_onset_predictions=dec.prefer_onset_predictions,
                                    prefer_offset_predictions=dec.prefer_offset_predictions)
         self.batch_size = batch_size

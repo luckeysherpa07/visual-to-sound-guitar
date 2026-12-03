@@ -1,7 +1,7 @@
 # CP17 — regularised run D (plan)
 
 Status: **approved 2026-12-03** (Luckey: all four runs; open points 2 and 3 taken as proposed: freeze stem + layer1–2, ≥ 1 point rule). Deviations found while implementing are marked *(impl.)*. Part of CP17 step 17d/17e; the approved CP17 plan
-(`2026-11-27_cp17_v2n_guitar_plan.md`) stays valid, runs B and C follow afterwards.
+(`2026-11-27_cp17_v2n_guitar_plan.md`) stays valid, runs B and C follow afterwards (since Dec 3 on the full-string strips, compared with D-sel).
 
 ## Why
 

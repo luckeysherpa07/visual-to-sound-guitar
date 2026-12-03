@@ -29,8 +29,15 @@ generic ImageNet pretraining or seeing the picking hand help?
 |---|---|---|---|---|
 | A (main) | S2S ResNet-18 | V2N piano checkpoint, full fine-tune | nut → fret 20 | does piano visual knowledge transfer? |
 | D | S2S ResNet-18 | as A | nut → bridge (CP12) | does seeing the picking hand help (onsets, open strings, repeated notes)? |
-| B | ConvNeXt-T `fb_in22k` | ImageNet-22k | nut → fret 20 | generic image pretraining vs piano pretraining |
-| C | S2S ResNet-18 | scratch | nut → fret 20 | lower bound: guitar data alone |
+| B | ConvNeXt-T `fb_in22k` | ImageNet-22k | ~~nut → fret 20~~ **nut → bridge** (changed Dec 3) | generic image pretraining vs piano pretraining |
+| C | S2S ResNet-18 | scratch | ~~nut → fret 20~~ **nut → bridge** (changed Dec 3) | lower bound: guitar data alone |
+
+**Change 2026-12-03 (Luckey):** B and C use the **full-string strips** and are compared with **D-sel** (run D with
+the best checkpoint chosen at onset threshold 0.1; regularised-D plan), not with A. Reason: D beat A on GAPS and
+magcil and clearly on timing (17e), so the full strip is the setup the own model builds on; comparing B / C with A
+would answer the pretraining question for a setup we have moved away from. Each comparison still changes one thing
+(D-sel → B: piano → ImageNet ConvNeXt; D-sel → C: piano → random weights). B and C also pick their checkpoint at
+threshold 0.1: `35c --run B --version full --suffix _full --select-threshold 0.1` (same for C).
 
 ## Steps
 

@@ -234,7 +234,8 @@ shifts by one: CP16 LoRA (MMAudio, was CP15), CP17 V2N trained (was CP16), CP18 
   - **17d, regularised D** (plan approved Dec 3: `2026-12-03_cp17_regularised_D_plan.md`; runs started Dec 3): D-sel
     (best checkpoint chosen at onset threshold 0.1 instead of 0.5; control), D-aug (stronger augmentation, never
     flipped), D-freeze (early piano ResNet layers frozen, lr 1e-4), D-reg (both, only if both help by ≥ 1 point val
-    note F1). Compared on val only; only the best run goes to the test sets. Then B and C.
+    note F1). Compared on val only; only the best run goes to the test sets. Then B and C, **on the full-string strips
+    and compared with D-sel** (changed Dec 3: the full strip beat the fretboard strip in 17e).
   - **17e** (A and D done Nov 30 / Dec 1; test note F1@50 GAPS / GuiFiR / magcil: D 9.1 / 5.7 / 12.7 %, A 7.0 / 5.9 /
     9.1 %, above all baselines): evaluation on all three sets (`30g --config --checkpoint`, `30e`, `31a`), seen / unseen GAPS
     performers, rows in the `30i` table.

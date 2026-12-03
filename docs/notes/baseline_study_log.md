@@ -1636,3 +1636,28 @@ help, so D-reg would have repeated D-aug.
 - **D-freeze barely learns** (frame F1 ≤ 4 %); only 0.68 M weights are frozen, so the cause is mainly lr 1e-4,
   too slow for 20k steps. Freezing early piano layers is not pursued further.
 - Next: 17e with D-aug only (test sets, threshold 0.1, strips_full), then B and C on the full strips, compared with D-sel.
+
+### 17e — run D-aug on the test sets (Dec 3)
+
+Pipeline `outputs/logs/cp17_17e_Daug.sh` (= 17e of D: strips_full, onset threshold 0.1, masked, other-video
+control; log `outputs/logs/2026-12-03_cp17_17e_Daug.log`), runs `outputs/runs/2026-12-03_cp17_v2n_Daug_{gaps,guifir,magcil}`.
+Paired Wilcoxon over clips, D-aug vs D:
+
+| set | note F1@50 D-aug / D | p | timing F1 D-aug / D | frame F1 D-aug / D | other video (D-aug) | notes / clip D-aug / D |
+|---|---|---|---|---|---|---|
+| GAPS (74) | 8.7 / 9.1 | 0.97 | 31.1 / 33.2 (p 0.12) | 19.8 / 21.6 (p 0.09) | 1.8 | 36.9 / 36.2 |
+| GAPS seen performers (36) | 10.6 / 10.7 | 0.95 | 30.5 / 33.8 | 24.8 / 25.4 | | |
+| GAPS unseen performers (38) | 6.9 / 7.6 | 0.99 | 31.6 / 32.6 | 15.0 / 18.0 (p 0.04) | | |
+| GuiFiR-Vid (32, pseudo-GT) | **9.8** / 5.7 | 0.002 | 34.4 / 33.0 | 18.9 / 14.8 (p 0.02) | 1.3 | 37.5 / 32.0 |
+| magcil (23, pseudo-GT) | 6.8 / **12.7** | 0.006 | 31.5 / 41.1 | 12.3 / 20.1 (p 0.004) | 2.0 | 25.0 / 38.1 |
+
+- D-aug beats its other-video control on all three sets (p ≤ 0.009). At threshold 0.5 it is near silence again
+  (GAPS 2.4 %, 25 of 74 clips without notes).
+- GuiFiR tab recall 17.8 % (D 11.8 %, MMAudio 6.1 %, chance 3.0 %).
+- **The val gain does not carry over to the GAPS test set**: equal to D on all, seen and unseen performers (frame F1
+  on unseen performers even 3 points lower). Cross-dataset it splits: much better on GuiFiR-Vid (steel-string,
+  front view), much worse on magcil (electric, smartphone close-up: fewer notes, onset probabilities lower, max per
+  clip median 0.34 vs GAPS 0.56). So the +1.8 val points over D (+2.5 over D-sel) are within the run-to-run and
+  val-vs-test spread; we have no evidence that strong augmentation helps on real-MIDI test data.
+- By the plan's rule (choice on val, test not used to choose) D-aug stays the reported regularised run; D stays in
+  the table as well.

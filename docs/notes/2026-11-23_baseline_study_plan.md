@@ -225,18 +225,25 @@ shifts by one: CP16 LoRA (MMAudio, was CP15), CP17 V2N trained (was CP16), CP18 
 - Sub-steps (scripts numbered `35x`; V2N repo stays unmodified, our wrapper loads the piano weights):
   - **17a** (done Nov 27): shots of the 267 videos (`35a`, `video.detect_cuts_file`) + frames to click; then
     Luckey clicks → `data/labels/fretboard_corners/gaps_train.jsonl`.
-  - **17b**: track each clicked shot, both strip versions (fretboard + full string), GAPS MIDI (sync-shifted) →
+  - **17b** (done Nov 30, 2 click rounds → train 6.35 h / val 0.71 h): track each clicked shot, both strip versions (fretboard + full string), GAPS MIDI (sync-shifted) →
     V2N HDF5 + TSV (`35b`, `baselines/v2n_data.py`); label sheet + drift sheet.
-  - **17c**: training wrapper (`35c`, env `v2n`) + sanity: unit test, load check, overfit 1 record, CP6 outputs
+  - **17c** (done Nov 27): training wrapper (`35c`, env `v2n`) + sanity: unit test, load check, overfit 1 record, CP6 outputs
     reproduced by the generalised `V2NTranscriber`.
-  - **17d**: runs A → D → B → C (~20k steps, ~10 h each).
-  - **17e**: evaluation on all three sets (`30g --config --checkpoint`, `30e`, `31a`), seen / unseen GAPS
+  - **17d**: runs A → D → B → C (20k steps, ~2–2.5 h each). A and D done Nov 30 (val note F1@50 at onset threshold
+    0.1: A 9.6 %, D 11.1 %; both memorise the training pieces, val loss rises from ~11k steps).
+  - **17d, regularised D** (plan approved Dec 3: `2026-12-03_cp17_regularised_D_plan.md`; runs started Dec 3): D-sel
+    (best checkpoint chosen at onset threshold 0.1 instead of 0.5; control), D-aug (stronger augmentation, never
+    flipped), D-freeze (early piano ResNet layers frozen, lr 1e-4), D-reg (both, only if both help by ≥ 1 point val
+    note F1). Compared on val only; only the best run goes to the test sets. Then B and C.
+  - **17e** (A and D done Nov 30 / Dec 1; test note F1@50 GAPS / GuiFiR / magcil: D 9.1 / 5.7 / 12.7 %, A 7.0 / 5.9 /
+    9.1 %, above all baselines): evaluation on all three sets (`30g --config --checkpoint`, `30e`, `31a`), seen / unseen GAPS
     performers, rows in the `30i` table.
 - **You see:** training curves + table rows: zero-shot vs fine-tuned vs scratch.
 
 ### CP18 — Results table + summary, all systems (added 2026-11-25 as CP17, renumbered 2026-11-26)
 - `30i_results_table.py` extended with the CP13–CP17 rows (V2A, V2M (Audeo, Foley Music), MMAudio + LoRA, V2N A–D) in every dataset
-  block; updated supervisor summary.
+  block; updated supervisor summary. (Done so far, Dec 3: CP13–CP16 rows and V2N A / D; the table is split into GAPS
+  (real MIDI) and GuiFiR-Vid + magcil (pseudo-GT), rows grouped by model. Still to add: the best regularised D, B, C.)
 - **You see:** the full table.
 
 ~~CP14 (optional) — Extend~~: absorbed into CP13/CP14 on 2026-11-25 (more V2A models → CP13, Foley Music → CP14, since 2026-11-26 CP15).

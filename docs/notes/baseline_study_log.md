@@ -1612,3 +1612,27 @@ parts bit-identical after training steps (incl. BatchNorm statistics), later lay
 change on all 25 frames of a clip, no flip); 40-step smoke run with all options + torch.compile (4.6 steps/s vs 2.9
 for D). Pipeline `outputs/logs/cp17_regD.sh`, log `outputs/logs/2026-12-03_cp17_regD.log`, runs
 `outputs/runs/2026-12-03_cp17_v2n_D_{sel,aug,freeze[,reg]}/`. Only the best run (val) goes to the test sets.
+
+### 17d — regularised D: results on val (Dec 3)
+
+Chain finished 19:21 (D-sel ~2.4 h, D-aug ~2 h, D-freeze ~1.5 h). D-reg skipped automatically: freezing did not
+help, so D-reg would have repeated D-aug.
+
+| run | best val note F1, training-time eval (mean over records, thr 0.1) | step | pooled `35d` at thr 0.1: note F1 (P / R) | timing F1 | top-1 frame pitch sounding | val loss at 20k |
+|---|---|---|---|---|---|---|
+| D (Nov 30, ckpt picked at 0.5) | — | 19k | 11.1 % (10.3 / 12.1) | 36.0 % | 40.2 % | rising from ~11k |
+| D-sel | 7.66 % | 17.5k | 10.4 % (9.9 / 11.0) | 34.7 % | 40.5 % | 0.118, rising from ~8.5k |
+| **D-aug** | **8.84 %** | 16k | **12.9 % (12.1 / 13.9)** | **38.1 %** | **43.2 %** | **0.109, ~flat from ~8.5k** |
+| D-freeze | 1.82 % | 12.5k | 2.1 % (5.8 / 1.3) | 14.3 % | 22.0 % | 0.120 |
+
+(other-record control, pooled at 0.5: note F1 ≤ 0.1 % for all runs.)
+
+- **D-aug is the best run** on both measures: +1.2 points over D-sel in the training-time eval (≥ 1 point rule:
+  helps), +2.5 pooled over D-sel and +1.8 over D. Its val loss stops rising (less memorisation); onset-probability
+  correlation with label onsets at lag 0 / −1: 0.22 / 0.24 (D 0.20 / 0.20). Threshold sweep: 0.1 still best for
+  note F1 (0.15: 12.5 %, 0.07: 12.2 %) → keep 0.1 for 17e.
+- **Checkpoint choice alone (D-sel) did not help**: pooled 10.4 % vs D's 11.1 % (different run, same settings:
+  run-to-run noise of ~0.7 points is plausible, so differences below ~1 point stay uninterpretable, as assumed in the plan).
+- **D-freeze barely learns** (frame F1 ≤ 4 %); only 0.68 M weights are frozen, so the cause is mainly lr 1e-4,
+  too slow for 20k steps. Freezing early piano layers is not pursued further.
+- Next: 17e with D-aug only (test sets, threshold 0.1, strips_full), then B and C on the full strips, compared with D-sel.

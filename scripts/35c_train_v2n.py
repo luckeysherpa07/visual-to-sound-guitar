@@ -6,6 +6,10 @@
     python scripts/35c_train_v2n.py --run C            # S2S ResNet-18 from scratch, fretboard strips
     python scripts/35c_train_v2n.py --run A --sanity-record <record> --max-steps 300   # overfit one record
     python scripts/35c_train_v2n.py --run A --check-load                               # piano weights only
+    # regularised D (plan docs/notes/2026-12-03_cp17_regularised_D_plan.md): checkpoint chosen at onset threshold 0.1
+    python scripts/35c_train_v2n.py --run D --suffix _sel --select-threshold 0.1
+    python scripts/35c_train_v2n.py --run D --suffix _aug --select-threshold 0.1 --aug strong
+    python scripts/35c_train_v2n.py --run D --suffix _freeze --select-threshold 0.1 --freeze early --lr 1e-4
 
 Config = V2N's configs/oofv_1s (commit a6408c4, $V2N_REPO) + configs/model/v2n_guitar/base.yaml + the run preset
 below. V2N's train.py has no "initialise from other weights" option (only resume), so for the piano init its
@@ -57,6 +61,31 @@ try:
     _albumentations_compat()
 except ImportError:  # only the v2n env has albumentations
     pass
+
+# stronger augmentation (regularised D): V2N's own AlbumentationsVideoTransform options, never a flip (nut <-> bridge
+# would change the pitch); spatial jitter = random zoom-in 100-105 % + random crop back to 800x144 (small tracking
+# errors); zoom-in only, because a shrink needs padding and albumentations 2.0.8 cannot pad grayscale frame stacks
+STRONG_AUG = {"spatial_jitter": True, "spatial_jitter_scale": [1.0, 1.05], "brightness_jitter": True,
+              "brightness": 0.25, "brightness_p": 0.8, "rand_rotate": True, "rotation_degrees": 1.0,
+              "rotation_p": 0.5, "rand_erase": True, "rand_erase_p": 0.5, "gaussian_noise": True}
+FREEZE = {"early": ("block0", "layer1", "layer2")}  # parts of V2N's S2SVisualFeatureExtractor
+
+
+def freeze_parts(transcriber, names: tuple[str, ...]) -> int:
+    """Freeze feature-extractor parts: no gradients, and BatchNorm statistics kept (the parts always stay in eval
+    mode, also when the trainer calls model.train()). Returns the number of frozen parameters."""
+    fe = transcriber.feature_extractor
+    n = 0
+    for name in names:
+        part = getattr(fe, name)
+        for q in part.parameters():
+            q.requires_grad_(False)
+            n += q.numel()
+        orig = part.train
+        part.train = lambda mode=True, _orig=orig: _orig(False)
+        part.eval()
+    return n
+
 
 PRESETS = {
     "A": {"version": "fret", "init": "piano", "backbone": "s2s"},
@@ -114,6 +143,13 @@ def build_cfg(args, run_dir: Path):
         cfg.dataset.dataloader.num_workers = args.num_workers
     if args.no_compile:
         cfg.train.trainer.torch_compile = False
+    if args.select_threshold is not None:  # decoder of V2N's val EvalCallback = best-checkpoint choice
+        cfg.eval.decoding.onset_threshold = args.select_threshold
+    if args.aug == "strong":
+        for k, v in STRONG_AUG.items():
+            OmegaConf.update(cfg, f"dataset.train.transform.{k}", v)
+    if args.lr is not None:
+        cfg.train.trainer.learning_rate = args.lr
     return cfg, preset, version
 
 
@@ -149,10 +185,17 @@ def main() -> None:
     p.add_argument("--sanity-record", default=None,
                    help="overfit check: train and validate on this one record, no augmentation")
     p.add_argument("--check-load", action="store_true", help="only build the model and load the piano weights")
+    p.add_argument("--suffix", default="", help="appended to the run name, e.g. _sel")
+    p.add_argument("--select-threshold", type=float, default=None,
+                   help="onset threshold of the val evaluation that picks the best checkpoint (V2N: 0.5)")
+    p.add_argument("--aug", choices=["v2n", "strong"], default="v2n")
+    p.add_argument("--freeze", choices=sorted(FREEZE), default=None, help="freeze parts of the feature extractor")
+    p.add_argument("--lr", type=float, default=None, help="learning rate (V2N: 5e-4)")
     args = p.parse_args()
     args.data_root = args.data_root.resolve()
 
-    name = args.run_name or f"{datetime.date.today()}_cp17_v2n_{args.run}" + ("_sanity" if args.sanity_record else "")
+    name = args.run_name or (f"{datetime.date.today()}_cp17_v2n_{args.run}{args.suffix}"
+                             + ("_sanity" if args.sanity_record else ""))
     run_dir = ROOT / "outputs" / "runs" / name
     run_dir.mkdir(parents=True, exist_ok=True)
 
@@ -173,7 +216,9 @@ def main() -> None:
             build_master({args.sanity_record: src / split / H5_NAME}, run_dir / "data" / "processed_v2" / s / H5_NAME)
     OmegaConf.save(cfg, run_dir / "config.yaml")
     (run_dir / "run_info.json").write_text(json.dumps({**preset, "version": version, "run": args.run,
-                                                       "sanity_record": args.sanity_record}, indent=1))
+                                                       "sanity_record": args.sanity_record,
+                                                       "select_threshold": args.select_threshold, "aug": args.aug,
+                                                       "freeze": args.freeze, "lr": args.lr}, indent=1))
 
     original_build = v2n_train.build_model
 
@@ -183,6 +228,9 @@ def main() -> None:
         info = {"params_M": round(n_params / 1e6, 2), "init": preset["init"]}
         if preset["init"] == "piano":
             info.update(load_piano_into(transcriber))
+        if args.freeze:
+            info["frozen"] = list(FREEZE[args.freeze])
+            info["frozen_params_M"] = round(freeze_parts(transcriber, FREEZE[args.freeze]) / 1e6, 2)
         print(f"model: {type(transcriber).__name__}, {info}", flush=True)
         (run_dir / "init.json").write_text(json.dumps(info, indent=1))
         return transcriber, loss_fn, wrapped

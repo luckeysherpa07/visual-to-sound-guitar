@@ -1590,3 +1590,25 @@ F1 26.8 / 21.0 / 38.2 (D 33.2 / 33.0 / 41.1), onset correlation 0.03 / 0.03 / 0.
   on GAPS and magcil, equal on GuiFiR. Frame F1 (pitch) is the same → pitch comes from the fretting hand, onsets
   from the picking hand, as expected.
 - GuiFiR tab recall A 7.9 % (D 11.8 %, MMAudio 6.1 %, chance 3.0 %).
+
+### 17d — regularised D: plan, code, checks (Dec 3)
+
+Plan approved Dec 3: `docs/notes/2026-12-03_cp17_regularised_D_plan.md`. Why: A and D memorise the training pieces
+(val loss rises from ~11k of 20k steps) and their best checkpoints were picked at onset threshold 0.5, although we
+decode at 0.1. Four runs = D (piano init, full-string strips, 20k steps) plus one change each, all with the best
+checkpoint picked on val at threshold 0.1:
+
+| run | change | status |
+|---|---|---|
+| D-sel | none (control: checkpoint choice at 0.1 only) | started Dec 3 |
+| D-aug | stronger augmentation: zoom-in 1.0–1.05 + random crop, brightness ±0.25 p 0.8, rotation 1° p 0.5 (erase, noise as V2N; never flipped) | queued |
+| D-freeze | stem + layer1–2 of the piano ResNet frozen (0.68 M of 24.94 M weights, BatchNorm statistics kept), lr 1e-4 | queued |
+| D-reg | aug + freeze, only if both help by ≥ 1 point val note F1 | decided automatically after the three |
+
+Code: `35c_train_v2n.py --suffix --select-threshold --aug strong --freeze early --lr` (V2N repo unmodified; the
+threshold is V2N's `eval.decoding.onset_threshold`, used only by the val eval). Albumentations 2.0.8 cannot pad a
+stack of grayscale frames in its random crop → zoom-in instead of the planned shrink (0.95–1.0). Checks: frozen
+parts bit-identical after training steps (incl. BatchNorm statistics), later layers change; augmentation sheet (same
+change on all 25 frames of a clip, no flip); 40-step smoke run with all options + torch.compile (4.6 steps/s vs 2.9
+for D). Pipeline `outputs/logs/cp17_regD.sh`, log `outputs/logs/2026-12-03_cp17_regD.log`, runs
+`outputs/runs/2026-12-03_cp17_v2n_D_{sel,aug,freeze[,reg]}/`. Only the best run (val) goes to the test sets.

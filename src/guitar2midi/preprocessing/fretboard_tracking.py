@@ -269,3 +269,40 @@ def save_sheet(blocks: list[np.ndarray], dst, per_row: int = 3, gap: int = 8) ->
         rr, cc = divmod(i, per_row)
         sheet[rr * bh:rr * bh + b.shape[0], cc * bw:cc * bw + b.shape[1]] = b
     cv2.imwrite(str(dst), sheet, [cv2.IMWRITE_JPEG_QUALITY, 85])
+
+
+def strip_video_frames(frames: list[np.ndarray], corners: np.ndarray, fret: np.ndarray, full: np.ndarray,
+                       valid: np.ndarray | None = None, title: str = "", width: int = STRIP_W,
+                       fps: float = 25.0):
+    """Frames of a check video: original frame with the tracked quads (green = nut -> fret 20, orange = nut ->
+    bridge, extended as for the full strips), below it the fret strip and the full strip. Yields BGR uint8 arrays
+    of equal size. ``corners`` (T, 4, 2) in the frames' pixel coordinates, NaN where not tracked; ``valid`` (T,)
+    marks frames used in the evaluation (others get a red "not scored" label)."""
+    from guitar2midi.preprocessing.fretboard_grid import extend_corners
+
+    n = min(len(frames), len(corners), len(fret), len(full))
+    h0, w0 = frames[0].shape[:2]
+    h_top = 2 * int(round(h0 * width / w0 / 2))  # even: H.264 needs even frame sizes
+    font = cv2.FONT_HERSHEY_SIMPLEX
+
+    def bar(text: str, color=(0, 0, 0)) -> np.ndarray:
+        b = np.full((24, width, 3), 255, np.uint8)
+        cv2.putText(b, text, (6, 17), font, 0.5, color, 1, cv2.LINE_AA)
+        return b
+
+    for t in range(n):
+        img = frames[t].copy()
+        c = corners[t]
+        if not np.isnan(c).any():
+            lw = max(2, int(round(w0 / 400)))
+            ext = extend_corners(c)
+            if not np.isnan(ext).any():
+                cv2.polylines(img, [_quad(ext).astype(np.int32)], True, (0, 165, 255), lw, cv2.LINE_AA)
+            cv2.polylines(img, [_quad(c).astype(np.int32)], True, (0, 220, 0), lw, cv2.LINE_AA)
+        img = cv2.resize(img, (width, h_top), interpolation=cv2.INTER_AREA)
+        ok = valid is None or bool(valid[t])
+        head = f"{title}  frame {t}  t = {t / fps:5.2f} s" + ("" if ok else "  NOT SCORED (no valid fretboard view)")
+        rows = [bar(head, (0, 0, 0) if ok else (0, 0, 220)), img,
+                bar("fret strip (run A input): nut -> fret 20"), cv2.cvtColor(fret[t], cv2.COLOR_GRAY2BGR),
+                bar("full strip (run D input): nut -> bridge"), cv2.cvtColor(full[t], cv2.COLOR_GRAY2BGR)]
+        yield np.concatenate(rows, 0)

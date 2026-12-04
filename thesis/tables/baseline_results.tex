@@ -36,12 +36,14 @@ System & 50\,ms & 100\,ms & F1 & F1 & sim. & $r$ \\
 \enspace V2N trained, fret strip (A) & 7.0$^{*}$ & 13.9 & 21.5 & 26.8 & 0.27$^{*}$ & 0.03 \\
 \enspace V2N trained, full strip (D) & 9.1$^{*}$ & 16.3 & 21.6 & 33.2$^{*}$ & 0.27$^{*}$ & 0.14$^{*}$ \\
 \enspace V2N trained, D-aug & 8.7$^{*}$ & 16.0 & 19.8 & 31.1$^{*}$ & 0.25$^{*}$ & 0.14$^{*}$ \\
+\enspace V2N trained, ImageNet (B) & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 \\
+\enspace V2N trained, scratch (C) & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 \\
 \cmidrule{1-7}
 \enspace Chance (other piece) & 2.1 & 4.0 & 9.8 & 28.1 & 0.21 & $-$0.01 \\
 \enspace Silence & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 \\
 \bottomrule
 \end{tabular}
-\par\medskip\begin{minipage}{\linewidth}Mean over 74 clips (8\,s, 25\,fps; only frames with a visible fretboard), scored against the real GAPS MIDI. F1 in \%, onset tolerance 50/100\,ms; timing F1 ignores pitch; chroma = chroma similarity; onset $r$ = correlation of onset curves. Real audio = transcription of the real sound (ceiling). MMAudio, ThinkSound, FoleyCrafter: video $\to$ audio, scored via audio transcription; LoRA: MMAudio with LoRA adapters (rank 16) trained by us on GAPS train video + audio; A with the video, B with the video blanked during training (generated with the video, or without: the same audio for every clip). Foley Music: body and hand keypoints $\to$ MIDI, retrained by us on its own MUSIC guitar data. Audeo, V2N zero-shot: piano video $\to$ MIDI models on the rectified fretboard strip. V2N trained: V2N (piano init) fine-tuned by us on GAPS train fretboard strips (A: nut $\to$ fret 20, D: nut $\to$ bridge, picking hand visible; D-aug: D with stronger augmentation, the best of the regularised D runs on validation), onset threshold 0.1 chosen on validation. Chance = real-audio transcription of another piece. $^{*}$ The model is better with the clip's own video than with the video of another piece (paired Wilcoxon, $p<0.05$).\end{minipage}
+\par\medskip\begin{minipage}{\linewidth}Mean over 74 clips (8\,s, 25\,fps; only frames with a visible fretboard), scored against the real GAPS MIDI. F1 in \%, onset tolerance 50/100\,ms; timing F1 ignores pitch; chroma = chroma similarity; onset $r$ = correlation of onset curves. Real audio = transcription of the real sound (ceiling). MMAudio, ThinkSound, FoleyCrafter: video $\to$ audio, scored via audio transcription; LoRA: MMAudio with LoRA adapters (rank 16) trained by us on GAPS train video + audio; A with the video, B with the video blanked during training (generated with the video, or without: the same audio for every clip). Foley Music: body and hand keypoints $\to$ MIDI, retrained by us on its own MUSIC guitar data. Audeo, V2N zero-shot: piano video $\to$ MIDI models on the rectified fretboard strip. V2N trained: V2N (piano init) fine-tuned by us on GAPS train fretboard strips (A: nut $\to$ fret 20, D: nut $\to$ bridge, picking hand visible; D-aug: D with stronger augmentation, the best of the regularised D runs on validation; B: ConvNeXt-T from ImageNet weights and C: from random weights instead of the piano weights, both on the full strip: no notes, they never left the video-blind pitch prior in 20k steps), onset threshold 0.1 chosen on validation. Chance = real-audio transcription of another piece. $^{*}$ The model is better with the clip's own video than with the video of another piece (paired Wilcoxon, $p<0.05$).\end{minipage}
 \end{table}
 
 \begin{table}[p]
@@ -81,6 +83,8 @@ System & 50\,ms & 100\,ms & F1 & F1 & sim. & $r$ & rec. \\
 \enspace V2N trained, fret strip (A) & 5.9$^{*}$ & 9.6 & 14.5 & 21.0 & 0.19$^{*}$ & 0.03 & 7.9 \\
 \enspace V2N trained, full strip (D) & 5.7$^{*}$ & 10.3 & 14.8 & 33.0$^{*}$ & 0.20$^{*}$ & 0.18$^{*}$ & 11.8 \\
 \enspace V2N trained, D-aug & 9.8$^{*}$ & 16.3 & 18.9 & 34.4$^{*}$ & 0.24$^{*}$ & 0.20$^{*}$ & 17.8 \\
+\enspace V2N trained, ImageNet (B) & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 & 0.0 \\
+\enspace V2N trained, scratch (C) & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 & 0.0 \\
 \cmidrule{1-8}
 \enspace Chance (other piece) & 1.6 & 3.5 & 9.4 & 29.3 & 0.20 & 0.05 & 3.0 \\
 \enspace Silence & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 & 0.0 \\
@@ -109,6 +113,8 @@ System & 50\,ms & 100\,ms & F1 & F1 & sim. & $r$ & rec. \\
 \enspace V2N trained, fret strip (A) & 9.1$^{*}$ & 16.1 & 15.4 & 38.2 & 0.15$^{*}$ & 0.02 & -- \\
 \enspace V2N trained, full strip (D) & 12.7$^{*}$ & 20.8 & 20.1 & 41.1 & 0.22$^{*}$ & 0.02$^{*}$ & -- \\
 \enspace V2N trained, D-aug & 6.8$^{*}$ & 12.8 & 12.3 & 31.5 & 0.10$^{*}$ & 0.05 & -- \\
+\enspace V2N trained, ImageNet (B) & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 & -- \\
+\enspace V2N trained, scratch (C) & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 & -- \\
 \cmidrule{1-8}
 \enspace Chance (other piece) & 4.3 & 7.3 & 5.2 & 52.1 & 0.13 & 0.02 & -- \\
 \enspace Silence & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 0.00 & -- \\

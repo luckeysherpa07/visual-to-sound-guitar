@@ -1661,3 +1661,29 @@ Paired Wilcoxon over clips, D-aug vs D:
   val-vs-test spread; we have no evidence that strong augmentation helps on real-MIDI test data.
 - By the plan's rule (choice on val, test not used to choose) D-aug stays the reported regularised run; D stays in
   the table as well.
+
+### 17d — runs B and C on the full-string strips (Dec 3/4)
+
+Pipeline `outputs/logs/cp17_BC.sh` (log `outputs/logs/2026-12-03_cp17_BC.log`): `35c --run B|C --version full
+--suffix _full --select-threshold 0.1`, all other settings as D-sel (20k steps, lr 5e-4, batch 8 × 2). Runs
+`outputs/runs/2026-12-03_cp17_v2n_B_full` (ConvNeXt-T ImageNet-22k init, 40.95 M weights, 22:08–00:43) and
+`outputs/runs/2026-12-04_cp17_v2n_C_full` (S2S ResNet-18, V2N's default random init, 24.94 M, 00:43–03:08; dated
+12-04 because it started after midnight, so the summary line of the pipeline did not find it).
+
+- **Neither learns anything**: val note F1 0.0 % and frame F1 0.0 % at every one of the 40 evaluations (D-sel 7.66 %).
+  Train frame loss falls to ~0.091 by step ~3k and stays there (= the video-blind per-pitch prior 0.088; D-sel ends
+  at 0.038). The B and C loss curves agree to 3–4 digits = constant output, independent of the input. Gradient
+  norms normal (0.04–0.08, no explosion / vanishing).
+- **Overfit check, one training record (`001_mvswc_s0_r0`, 22 s), threshold 0.1**: 300 steps: D note F1 79 %, C and B
+  0 % (frame F1 29.8 % for both = constant output). C with **3,000 steps**: stays at the prior until ~900 steps,
+  then learns: note F1 2.0 (900) → 15.3 (1,500) → 45.7 (2,100) → 69.6 % (3,000), frame F1 86.6 %. Runs
+  `outputs/runs/2026-12-04_cp17_v2n_{D,C,B}_ovf_sanity`, `…_C_ovf3k_sanity`.
+- Reading: the pipeline works from scratch too, but a randomly initialised V2N first settles on the pitch prior and
+  needs many steps to leave it; even one record took ~1k steps (D: < 300). On 1,048 records it never left it within
+  20k steps. **The piano weights are what lets V2N learn guitar from 6 h of data in this budget.**
+- **17e B and C** (`outputs/logs/cp17_17e_BC.sh`, runs `outputs/runs/2026-12-04_cp17_v2n_BC_{gaps,guifir,magcil}`):
+  no notes on any test clip (max onset probability constant over all clips: B 0.045, C 0.047) → all metrics 0.0,
+  GuiFiR tab recall 0.0 %. Rows with 0 in the results table (Luckey, Dec 4).
+- Extra run (Luckey, Dec 4): C with **60k steps** (3× the budget, cosine schedule over 60k), to see whether random
+  init leaves the prior with more steps: `35c --run C --version full --suffix _full_60k --select-threshold 0.1
+  --max-steps 60000`.

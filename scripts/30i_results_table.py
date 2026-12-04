@@ -11,6 +11,8 @@ Reads the 30e runs of each dataset (masked to the clips/frames with strips) and 
         onset threshold 0.1, CP17; outputs/logs/cp17_17e_A.sh)
     outputs/runs/2026-12-03_cp17_v2n_Daug_{gaps,guifir,magcil}/per_clip.csv  (run D-aug = D + strong augmentation,
         best regularised D run on val, CP17; outputs/logs/cp17_17e_Daug.sh)
+    outputs/runs/2026-12-04_cp17_v2n_BC_{gaps,guifir,magcil}/per_clip.csv  (runs B = ConvNeXt-T ImageNet init and
+        C = random init, full strips; did not learn: no notes; outputs/logs/cp17_17e_BC.sh)
 created with (outputs/logs/cp13_evaluate.sh)
     python scripts/30e_evaluate_baselines.py --clips <clips-dir> --run-name cp13_v2a_<ds> --mask-dir <clips-dir>/strips \\
         --systems real_audio mmaudio_noprompt mmaudio_prompt thinksound_noprompt thinksound_prompt \\
@@ -50,15 +52,18 @@ DATASETS = [  # name in table, 30e runs (merged), clips dir, label source
     ("GAPS", ("2026-11-26_cp13_v2a_gaps", "2026-11-26_cp14_audeo_gaps",
               "2026-11-26_cp15_foleymusic_gaps",
               "2026-11-27_cp16_lora_gaps", "2026-12-01_cp17_v2n_A_gaps",
-              "2026-12-03_cp17_v2n_Daug_gaps"), Path("data/interim/baseline_clips"), "real MIDI"),
+              "2026-12-03_cp17_v2n_Daug_gaps",
+              "2026-12-04_cp17_v2n_BC_gaps"), Path("data/interim/baseline_clips"), "real MIDI"),
     ("GuiFiR-Vid", ("2026-11-26_cp13_v2a_guifir", "2026-11-26_cp14_audeo_guifir",
               "2026-11-26_cp15_foleymusic_guifir",
               "2026-11-27_cp16_lora_guifir", "2026-12-01_cp17_v2n_A_guifir",
-              "2026-12-03_cp17_v2n_Daug_guifir"), Path("data/interim/baseline_clips_guifir"), "pseudo-GT"),
+              "2026-12-03_cp17_v2n_Daug_guifir",
+              "2026-12-04_cp17_v2n_BC_guifir"), Path("data/interim/baseline_clips_guifir"), "pseudo-GT"),
     ("magcil", ("2026-11-26_cp13_v2a_magcil", "2026-11-26_cp14_audeo_magcil",
               "2026-11-26_cp15_foleymusic_magcil",
               "2026-11-27_cp16_lora_magcil", "2026-12-01_cp17_v2n_A_magcil",
-              "2026-12-03_cp17_v2n_Daug_magcil"), Path("data/interim/baseline_clips_magcil"), "pseudo-GT"),
+              "2026-12-03_cp17_v2n_Daug_magcil",
+              "2026-12-04_cp17_v2n_BC_magcil"), Path("data/interim/baseline_clips_magcil"), "pseudo-GT"),
 ]
 ROWS = [  # system in per_clip.csv, label; grouped by model (a thin rule before the first row of each group)
     ("real_audio", "Real audio"),
@@ -78,6 +83,8 @@ ROWS = [  # system in per_clip.csv, label; grouped by model (a thin rule before 
     ("v2n_ft_A", "V2N trained, fret strip (A)"),
     ("v2n_ft_D", "V2N trained, full strip (D)"),
     ("v2n_ft_Daug", "V2N trained, D-aug"),
+    ("v2n_ft_B", "V2N trained, ImageNet (B)"),
+    ("v2n_ft_C", "V2N trained, scratch (C)"),
     ("real_audio@shuffled", "Chance (other piece)"),
     ("silence", "Silence"),
 ]
@@ -225,7 +232,7 @@ def main() -> None:
         r"every clip). Foley Music: body and hand keypoints $\to$ MIDI, retrained by us on its own MUSIC guitar "
         r"data. Audeo, V2N zero-shot: piano video $\to$ MIDI models on the rectified fretboard strip. "
         r"V2N trained: V2N (piano init) fine-tuned by us on GAPS train fretboard strips (A: nut $\to$ fret 20, "
-        r"D: nut $\to$ bridge, picking hand visible; D-aug: D with stronger augmentation, the best of the regularised D runs on validation), onset threshold 0.1 chosen on validation. "
+        r"D: nut $\to$ bridge, picking hand visible; D-aug: D with stronger augmentation, the best of the regularised D runs on validation; B: ConvNeXt-T from ImageNet weights and C: from random weights instead of the piano weights, both on the full strip: no notes, they never left the video-blind pitch prior in 20k steps), onset threshold 0.1 chosen on validation. "
         r"Chance = real-audio transcription of another piece. " + star)
     note_pseudo = (
         r"Columns and systems as in Table~\ref{tab:baseline_results}, but scored against the transcription of the "

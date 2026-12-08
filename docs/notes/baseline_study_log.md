@@ -1687,3 +1687,9 @@ Pipeline `outputs/logs/cp17_BC.sh` (log `outputs/logs/2026-12-03_cp17_BC.log`): 
 - Extra run (Luckey, Dec 4): C with **60k steps** (3× the budget, cosine schedule over 60k), to see whether random
   init leaves the prior with more steps: `35c --run C --version full --suffix _full_60k --select-threshold 0.1
   --max-steps 60000`.
+- **C, 60k steps — result (Dec 4, 08:56–16:43, 7.8 h; run `outputs/runs/2026-12-04_cp17_v2n_C_full_60k`, log
+  `outputs/logs/2026-12-04_cp17_C_60k.log`):** still **no learning**: val note F1 and frame F1 0.0 at all 120
+  evaluations, val loss flat at 0.113, train frame loss 0.092 at 7.5k and 0.0915 at 60k (prior 0.088; D-sel 0.038
+  after 20k). 1.76 epochs. Three times the steps do not get a randomly initialised V2N past the pitch prior on
+  the full GAPS training set (on one record it took ~1k steps). Conclusion unchanged: with ~6 h of guitar video,
+  V2N learns only from the piano weights. No test evaluation (would be 0 as for C at 20k).
